@@ -3,7 +3,6 @@
 #define RAYGUI_IMPLEMENTATION
 #include "raygui.h"
 
-#include <cmath>
 #include <cstdio>
 #include <string>
 #include <vector>
@@ -13,13 +12,18 @@
 
 namespace {
 
-constexpr int kWidth = 1120;
-constexpr int kHeight = 740;
-constexpr float kRowHeight = 34.0f;
+constexpr int kWidth = 640;
+constexpr int kHeight = 520;
+constexpr float kRowHeight = 20.0f;
+constexpr float kFontSize = 15.0f;
 
-const Color kInk{15, 23, 42, 255};
-const Color kMuted{100, 116, 139, 255};
-const Color kBorder{203, 213, 225, 255};
+// Warna ala aplikasi kamus klasik
+const Color kBg{236, 241, 249, 255};
+const Color kPanel{255, 255, 255, 255};
+const Color kBorder{123, 160, 200, 255};
+const Color kSelected{200, 220, 245, 255};
+const Color kText{0, 0, 0, 255};
+const Color kWord{0, 0, 200, 255};
 
 std::string trimCopy(const std::string& s) {
     const std::size_t b = s.find_first_not_of(" \t");
@@ -34,25 +38,26 @@ public:
     App() {
         loaded = dict.load(easteregg::findAsset("kamus.txt"));
         status = loaded < 0 ? "Gagal membuka assets/kamus.txt. Jalankan dari root folder project."
-                            : "Berhasil memuat " + std::to_string(loaded) + " entri.";
+                            : "English word (" + std::to_string(loaded) + " entri)";
         refreshList();
     }
 
     void run() {
-        InitWindow(kWidth, kHeight, "Kamus English-Indonesia | C++ + Red-Black Tree");
+        InitWindow(kWidth, kHeight, "Kamus");
         SetTargetFPS(60);
+        loadFont();
         GuiSetStyle(DEFAULT, TEXT_SIZE, 15);
 
         while (!WindowShouldClose()) {
             BeginDrawing();
-            ClearBackground({241, 245, 249, 255});
-            drawHeader();
-            drawSearchBar();
+            ClearBackground(kBg);
+            drawTopBar();
             drawWordList();
-            drawResultCard();
-            drawInfoPanel();
+            drawResultPanel();
+            drawStatusBar();
             EndDrawing();
         }
+        UnloadFont(font);
         CloseWindow();
     }
 
@@ -60,7 +65,9 @@ private:
     Dictionary dict;
     Direction dir = Direction::EnToId;
     int loaded = 0;
+    int modeIndex = 0;
 
+    Font font{};
     std::vector<const Dictionary::Node*> words;
 
     char searchInput[128] = "";
@@ -75,6 +82,30 @@ private:
     WordType curType = WordType::Normal;
     std::string status;
 
+    // Pakai font sistem (mirip Tahoma/Verdana). Kalau tidak ada, pakai font bawaan raylib.
+    void loadFont() {
+        const char* candidates[] = {
+            "C:/Windows/Fonts/tahoma.ttf",
+            "C:/Windows/Fonts/segoeui.ttf",
+            "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf",
+            "/usr/share/fonts/TTF/DejaVuSans.ttf",
+            "/System/Library/Fonts/Supplemental/Verdana.ttf",
+        };
+        font = GetFontDefault();
+        for (const char* path : candidates) {
+            if (FileExists(path)) {
+                font = LoadFontEx(path, 15, nullptr, 0);
+                SetTextureFilter(font.texture, TEXTURE_FILTER_BILINEAR);
+                GuiSetFont(font);
+                break;
+            }
+        }
+    }
+
+    void drawText(const std::string& text, float x, float y, float size, Color color) {
+        DrawTextEx(font, text.c_str(), {x, y}, size, 1, color);
+    }
+
     const char* dirLabel() const { return dir == Direction::EnToId ? "EN -> ID" : "ID -> EN"; }
 
     void refreshList() {
@@ -85,7 +116,7 @@ private:
     void lookup(const std::string& raw) {
         const std::string query = trimCopy(raw);
         if (query.empty()) {
-            status = "Masukkan kata yang ingin dicari terlebih dahulu.";
+            status = "Masukkan kata yang ingin dicari.";
             return;
         }
 
@@ -96,7 +127,7 @@ private:
             curWord = query;
             curMeaning.clear();
             curType = WordType::Normal;
-            status = "Kata \"" + query + "\" tidak ditemukan pada mode " + dirLabel() + ".";
+            status = "Kata \"" + query + "\" tidak ditemukan.";
             return;
         }
 
@@ -104,34 +135,30 @@ private:
         curWord = node->key;
         curMeaning = node->value.meaning;
         curType = node->value.type;
-        status = "Kata ditemukan lewat pencarian Red-Black Tree.";
+        status = "Kata ditemukan.";
 
         if (curType == WordType::EasterEgg) {
-            status = easteregg::playKwitang() ? "EASTER EGG KWITANG! Video diputar."
-                                              : "EASTER EGG KWITANG terpicu, tetapi assets/kwitang.mp4 tidak ditemukan.";
+            status = easteregg::playKwitang() ? "Easter egg! Video diputar."
+                                              : "Easter egg terpicu, tetapi assets/kwitang.mp4 tidak ditemukan.";
         }
     }
 
-    void switchDirection() {
-        dir = (dir == Direction::EnToId) ? Direction::IdToEn : Direction::EnToId;
+    void switchDirection(int index) {
+        dir = (index == 0) ? Direction::EnToId : Direction::IdToEn;
         scroll = {0, 0};
         hasResult = false;
         refreshList();
-        status = std::string("Mode kamus diubah ke ") + dirLabel() + ".";
+        status = std::string("Mode: ") + dirLabel();
     }
 
-    void drawHeader() {
-        DrawRectangle(0, 0, kWidth, 70, {24, 34, 56, 255});
-        DrawText("KAMUS BILINGUAL C++ (RED-BLACK TREE)", 24, 14, 22, RAYWHITE);
-        DrawText("Pencarian dengan Red-Black Tree | BST In-Order | Easter egg",
-                 24, 42, 13, {176, 196, 222, 255});
+    void drawTopBar() {
+        // Pilihan arah kamus
+        const int before = modeIndex;
+        GuiToggleGroup({10, 10, 170, 26}, "English - Indonesia;Indonesia - English", &modeIndex);
+        if (modeIndex != before) switchDirection(modeIndex);
 
-        const std::string label = std::string("Mode: ") + dirLabel();
-        if (GuiButton({920, 16, 175, 38}, label.c_str())) switchDirection();
-    }
-
-    void drawSearchBar() {
-        const Rectangle box{24, 86, 760, 40};
+        // Kolom cari
+        const Rectangle box{10, 46, 330, 28};
         bool trigger = false;
         const bool wasEditing = editing;
 
@@ -139,113 +166,74 @@ private:
             editing = !editing;
             if (wasEditing && IsKeyPressed(KEY_ENTER)) trigger = true;
         }
-        if (searchInput[0] == '\0' && !editing) {
-            DrawText("Ketik kata untuk dicari / difilter (contoh: apple, book, buku)...",
-                     static_cast<int>(box.x) + 12, static_cast<int>(box.y) + 12, 15, GRAY);
-        }
         if (lastFilter != searchInput) {
             scroll = {0, 0};
             refreshList();
         }
 
-        if (GuiButton({796, 86, 145, 40}, "Cari Kata") || trigger) lookup(searchInput);
-        if (GuiButton({953, 86, 142, 40}, "Reset Filter")) {
+        if (GuiButton({348, 46, 70, 28}, "Cari") || trigger) lookup(searchInput);
+        if (GuiButton({426, 46, 70, 28}, "Reset")) {
             searchInput[0] = '\0';
             editing = false;
             scroll = {0, 0};
             refreshList();
-            status = "Filter direset. Menampilkan " + std::to_string(words.size()) + " kosakata.";
+            status = "Menampilkan " + std::to_string(words.size()) + " kata.";
         }
     }
 
     void drawWordList() {
-        const Rectangle panel{24, 142, 360, 574};
-        const Rectangle bounds{36, 182, 336, 522};
+        const Rectangle panel{10, 84, 200, 386};
         const Vector2 mouse = GetMousePosition();
         Rectangle view{0, 0, 0, 0};
 
-        DrawRectangleRounded(panel, 0.02f, 8, WHITE);
-        DrawRectangleLinesEx(panel, 1.5f, kBorder);
-
-        const std::string title = "Daftar Kosakata A-Z (" + std::to_string(words.size()) + " kata)";
-        DrawText(title.c_str(), 38, 156, 16, kInk);
-
-        const Rectangle content{0, 0, bounds.width - 16,
+        const Rectangle content{0, 0, panel.width - 16,
                                 words.empty() ? kRowHeight : static_cast<float>(words.size()) * kRowHeight};
-        GuiScrollPanel(bounds, nullptr, content, &scroll, &view);
+        DrawRectangleRec(panel, kPanel);
+        GuiScrollPanel(panel, nullptr, content, &scroll, &view);
 
         BeginScissorMode(static_cast<int>(view.x), static_cast<int>(view.y),
                          static_cast<int>(view.width), static_cast<int>(view.height));
-        if (words.empty()) {
-            DrawText("Tidak ada kata yang cocok.", static_cast<int>(view.x) + 12, static_cast<int>(view.y) + 14, 15, GRAY);
-        }
+        if (words.empty()) drawText("Tidak ada kata.", view.x + 8, view.y + 4, kFontSize, GRAY);
+
         for (std::size_t i = 0; i < words.size(); i++) {
             const Dictionary::Node* node = words[i];
-            const Rectangle row{view.x + 4, view.y + scroll.y + i * kRowHeight + 2, view.width - 8, kRowHeight - 4};
+            const Rectangle row{view.x, view.y + scroll.y + i * kRowHeight, view.width, kRowHeight};
             if (row.y + row.height < view.y || row.y > view.y + view.height) continue;
 
             const bool selected = hasResult && found && curWord == node->key;
             const bool hovered = CheckCollisionPointRec(mouse, view) && CheckCollisionPointRec(mouse, row);
-            Color bg = (i % 2 == 0) ? WHITE : Color{248, 250, 252, 255};
-            if (selected) bg = {219, 234, 254, 255};
-            else if (hovered) bg = {241, 245, 249, 255};
-            DrawRectangleRounded(row, 0.15f, 4, bg);
+            if (selected) DrawRectangleRec(row, kSelected);
+            else if (hovered) DrawRectangleRec(row, kBg);
 
-            std::string text = std::to_string(i + 1) + ". " + node->key;
-            Color color = kInk;
-            if (node->value.type == WordType::EasterEgg) {
-                text += "  [EASTER EGG]";
-                color = {190, 24, 93, 255};
-            }
-            DrawText(text.c_str(), static_cast<int>(row.x) + 10, static_cast<int>(row.y) + 7, 15, color);
+            drawText(node->key, row.x + 8, row.y + 2, kFontSize, kText);
 
             if (hovered && IsMouseButtonReleased(MOUSE_LEFT_BUTTON)) lookup(node->key);
         }
         EndScissorMode();
     }
 
-    void drawResultCard() {
-        const Rectangle card{402, 142, 693, 200};
-        const Rectangle badge{424, 156, 180, 26};
-
-        DrawRectangleRounded(card, 0.02f, 8, WHITE);
-        DrawRectangleLinesEx(card, 1.5f, kBorder);
-        DrawRectangleRounded(badge, 0.3f, 6,
-                             dir == Direction::EnToId ? Color{37, 99, 235, 255} : Color{5, 150, 105, 255});
-        DrawText(dir == Direction::EnToId ? "ENGLISH -> INDONESIA" : "INDONESIA -> ENGLISH",
-                 static_cast<int>(badge.x) + 12, static_cast<int>(badge.y) + 7, 13, RAYWHITE);
+    void drawResultPanel() {
+        const Rectangle panel{218, 84, 412, 386};
+        DrawRectangleRec(panel, kPanel);
+        DrawRectangleLinesEx(panel, 1, kBorder);
 
         if (!hasResult) {
-            DrawText("Selamat datang di Kamus Red-Black Tree!", 424, 196, 24, kInk);
-            DrawText("Pilih kata di daftar kiri atau ketik di kolom pencarian.", 424, 232, 16, {71, 85, 105, 255});
-            DrawText("Petunjuk: coba cari kata \"book\" (EN -> ID) atau \"buku\" (ID -> EN)!", 424, 258, 15,
-                     {190, 24, 93, 255});
+            drawText("Pilih kata di daftar atau ketik di kolom cari.", 232, 98, kFontSize, kText);
         } else if (found) {
-            DrawText(curWord.c_str(), 424, 194, 34, kInk);
-            DrawLine(424, 238, 1070, 238, {226, 232, 240, 255});
-            DrawText("Terjemahan:", 424, 248, 15, kMuted);
-            DrawText(curMeaning.c_str(), 424, 270, 26, {30, 64, 175, 255});
+            drawText(curWord, 232, 98, 17, kWord);
+            drawText(curMeaning, 232, 124, kFontSize, kText);
         } else {
-            DrawText("Kata Tidak Ditemukan", 424, 200, 28, {185, 28, 28, 255});
+            drawText("Kata tidak ditemukan.", 232, 98, kFontSize, kText);
         }
-
-        const double n = static_cast<double>(dict.size(dir));
-        char stats[192];
-        std::snprintf(stats, sizeof(stats), "RBT %s: %d node | tinggi %d | batas 2.log2(n+1) = %.1f",
-                      dirLabel(), static_cast<int>(dict.size(dir)), dict.height(dir), 2.0 * std::log2(n + 1.0));
-        DrawText(stats, 424, 304, 13, kMuted);
-        DrawText(status.c_str(), 424, 322, 13, {51, 65, 85, 255});
     }
 
-    void drawInfoPanel() {
-        const Rectangle panel{402, 358, 693, 358};
-        DrawRectangleRounded(panel, 0.02f, 8, WHITE);
-        DrawRectangleLinesEx(panel, 1.5f, kBorder);
+    void drawStatusBar() {
+        DrawRectangle(10, 480, 620, 26, kBg);
+        DrawRectangleLinesEx({10, 480, 620, 26}, 1, kBorder);
 
-        DrawText("Easter Egg", 424, 376, 18, kInk);
-        DrawText("Cari kata \"book\" (EN -> ID) atau \"buku\" (ID -> EN)", 424, 410, 15, kMuted);
-        DrawText("untuk memutar video Kwitang.", 424, 432, 15, kMuted);
-        DrawText("Kata yang bertanda [EASTER EGG] di daftar kiri juga memicunya.", 424, 464, 15, kMuted);
+        const std::string info = std::to_string(dict.size(dir)) + " kata";
+        drawText(status, 18, 485, 14, kText);
+        drawText(info, 560, 485, 14, kText);
     }
 };
 
