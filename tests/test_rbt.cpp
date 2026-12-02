@@ -1,16 +1,14 @@
 #include <cassert>
 #include <cmath>
 #include <cstdio>
-#include <random>
 #include <string>
 #include <vector>
 
 #include "Dictionary.hpp"
 
 int main() {
-    // Insert dan delete acak: semua aturan RBT harus tetap terpenuhi.
+    // Insert acak: semua aturan RBT harus tetap terpenuhi.
     RedBlackTree<int> tree;
-    std::mt19937 rng(42);
     std::vector<std::string> keys;
     for (int i = 0; i < 2000; i++) keys.push_back("k" + std::to_string(i * 7919 % 100003));
 
@@ -30,14 +28,6 @@ int main() {
     }
     assert(sorted.isValid());
     assert(sorted.height() <= 2.0 * std::log2(1001.0));
-
-    std::shuffle(keys.begin(), keys.end(), rng);
-    for (std::size_t i = 0; i < keys.size(); i++) {
-        assert(tree.remove(keys[i]));
-        assert(tree.isValid());
-        assert(tree.search(keys[i]) == nullptr);
-    }
-    assert(tree.size() == 0);
 
     // Dictionary: pencarian tidak peka huruf besar dan arti duplikat digabung.
     Dictionary dict;

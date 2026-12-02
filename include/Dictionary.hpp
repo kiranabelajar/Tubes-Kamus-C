@@ -34,7 +34,6 @@ public:
     void add(const std::string& english, const std::string& indonesian, WordType type);
 
     const Node* find(Direction dir, const std::string& word) const;
-    bool remove(Direction dir, const std::string& word);
 
     // Kata terurut A-Z (in-order), difilter jika filter tidak kosong.
     std::vector<const Node*> list(Direction dir, const std::string& filter) const;

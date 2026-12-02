@@ -69,42 +69,6 @@ public:
         return nullptr;
     }
 
-    bool remove(const std::string& key) {
-        Node* z = search(key);
-        if (!z) return false;
-
-        Node* y = z;
-        bool yWasRed = y->isRed;
-        Node* x;
-        if (z->left == nil) {
-            x = z->right;
-            transplant(z, z->right);
-        } else if (z->right == nil) {
-            x = z->left;
-            transplant(z, z->left);
-        } else {
-            // pengganti: node paling kiri bawah dari anak kanan
-            y = minimum(z->right);
-            yWasRed = y->isRed;
-            x = y->right;
-            if (y->parent == z) {
-                x->parent = y;
-            } else {
-                transplant(y, y->right);
-                y->right = z->right;
-                y->right->parent = y;
-            }
-            transplant(z, y);
-            y->left = z->left;
-            y->left->parent = y;
-            y->isRed = z->isRed;
-        }
-        delete z;
-        count--;
-        if (!yWasRed) fixDelete(x);
-        return true;
-    }
-
     void clear() {
         destroy(root);
         root = nil;
@@ -190,73 +154,6 @@ private:
             }
         }
         root->isRed = false;
-    }
-
-    void fixDelete(Node* node) {
-        while (node != root && !node->isRed) {
-            if (node == node->parent->left) {
-                Node* sibling = node->parent->right;
-                if (sibling->isRed) {
-                    sibling->isRed = false;
-                    node->parent->isRed = true;
-                    rotateToLeft(node->parent);
-                    sibling = node->parent->right;
-                }
-                if (!sibling->left->isRed && !sibling->right->isRed) {
-                    sibling->isRed = true;
-                    node = node->parent;
-                } else {
-                    if (!sibling->right->isRed) {
-                        sibling->left->isRed = false;
-                        sibling->isRed = true;
-                        rotateToRight(sibling);
-                        sibling = node->parent->right;
-                    }
-                    sibling->isRed = node->parent->isRed;
-                    node->parent->isRed = false;
-                    sibling->right->isRed = false;
-                    rotateToLeft(node->parent);
-                    node = root;
-                }
-            } else {
-                Node* sibling = node->parent->left;
-                if (sibling->isRed) {
-                    sibling->isRed = false;
-                    node->parent->isRed = true;
-                    rotateToRight(node->parent);
-                    sibling = node->parent->left;
-                }
-                if (!sibling->left->isRed && !sibling->right->isRed) {
-                    sibling->isRed = true;
-                    node = node->parent;
-                } else {
-                    if (!sibling->left->isRed) {
-                        sibling->right->isRed = false;
-                        sibling->isRed = true;
-                        rotateToLeft(sibling);
-                        sibling = node->parent->left;
-                    }
-                    sibling->isRed = node->parent->isRed;
-                    node->parent->isRed = false;
-                    sibling->left->isRed = false;
-                    rotateToRight(node->parent);
-                    node = root;
-                }
-            }
-        }
-        node->isRed = false;
-    }
-
-    void transplant(Node* u, Node* v) {
-        if (u->parent == nil) root = v;
-        else if (u == u->parent->left) u->parent->left = v;
-        else u->parent->right = v;
-        v->parent = u->parent;
-    }
-
-    Node* minimum(Node* node) const {
-        while (node->left != nil) node = node->left;
-        return node;
     }
 
     void destroy(Node* node) {

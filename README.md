@@ -13,12 +13,11 @@ Tubes-Kamus-Cpp/
 ├── include/
 │   ├── RedBlackTree.hpp   # Red-Black Tree (template, header-only)
 │   ├── Dictionary.hpp     # dua RBT: EN->ID dan ID->EN + loader dataset
-│   ├── EasterEgg.hpp      # pemutar video easter egg
-│  
+│   └── EasterEgg.hpp      # pemutar video easter egg
 ├── src/
 │   ├── main.cpp           # jendela dan antarmuka
 │   ├── Dictionary.cpp
-│   ├── EasterEgg.cpp
+│   └── EasterEgg.cpp
 ├── tests/
 │   └── test_rbt.cpp       # uji aturan RBT dan dictionary
 ├── Makefile
@@ -30,25 +29,19 @@ Tubes-Kamus-Cpp/
 `RedBlackTree.hpp` mengikuti materi: node berisi `parent`, `isRed`, `key`, `left`, `right` (ditambah `value`), anak NIL memakai satu node sentinel hitam, dan node baru selalu merah.
 
 - `insert`: penyeimbangan dengan recoloring dan `rotateToLeft` / `rotateToRight`.
-- `remove`: node diganti dengan node paling kiri bawah dari anak kanan, lalu `fixDelete`.
 - `search` dan `inorder` (urut A-Z).
 - `height()` ditampilkan di aplikasi dan dibandingkan dengan batas `2 . log2(n + 1)`.
 - `isValid()` memeriksa semua aturan RBT, dipakai oleh `tests/test_rbt.cpp`.
 
 ## Fitur Tantangan
 
-Kata-kata pemicu disimpan di dalam RBT yang sama (kolom `TIPE` di `kamus.txt`), jadi mencarinya lewat RBT langsung menjalankan fiturnya.
+Kata pemicu disimpan di dalam RBT yang sama (kolom `TIPE` di `kamus.txt`), jadi mencarinya lewat RBT langsung menjalankan fiturnya.
 
 | Jenis | Kata (EN / ID) | Hasil |
 | :--- | :--- | :--- |
 | Easter egg | `book` / `buku` | memutar `assets/kwitang.mp4` |
-| Prosedur | `coin` / `koin` | lempar koin (flip a coin) |
-| Prosedur | `dice` / `dadu` | lempar dua dadu (roll two dice) |
-| Prosedur | `spinner` / `pemutar` | roda spinner |
-| Aplikasi tertanam | `stopwatch` | stopwatch (start, stop, lap, reset) |
-| Aplikasi tertanam | `calculator` / `kalkulator` | kalkulator |
 
-Prosedur dan aplikasi tampil di panel bawah jendela kamus.
+Cara memicunya: cari `book` (mode English - Indonesia) atau `buku` (mode Indonesia - English), lewat kolom cari atau klik kata di daftar. Status bar menampilkan "Easter egg! Video diputar." dan video dibuka dengan pemutar bawaan sistem.
 
 ## Format Dataset
 
@@ -56,7 +49,7 @@ Prosedur dan aplikasi tampil di panel bawah jendela kamus.
 english|indonesia|TIPE
 ```
 
-`TIPE`: `NORMAL`, `EASTER_EGG_KWITANG`, `FLIP_COIN`, `ROLL_DICE`, `SPINNER`, `STOPWATCH`, `CALCULATOR`. Baris kosong dan baris berawalan `#` diabaikan. Key yang sama otomatis digabung artinya (misal `bulan` menjadi `moon, month`).
+`TIPE`: `NORMAL` atau `EASTER_EGG_KWITANG`. Baris kosong dan baris berawalan `#` diabaikan. Key yang sama otomatis digabung artinya (misal `bulan` menjadi `moon, month`).
 
 ## Build dan Jalankan
 

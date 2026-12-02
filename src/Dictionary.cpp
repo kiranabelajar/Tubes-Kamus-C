@@ -78,10 +78,6 @@ const Dictionary::Node* Dictionary::find(Direction dir, const std::string& word)
     return tree(dir).search(toLower(trim(word)));
 }
 
-bool Dictionary::remove(Direction dir, const std::string& word) {
-    return tree(dir).remove(toLower(trim(word)));
-}
-
 std::vector<const Dictionary::Node*> Dictionary::list(Direction dir, const std::string& filter) const {
     const std::string query = toLower(trim(filter));
     std::vector<const Node*> result;
