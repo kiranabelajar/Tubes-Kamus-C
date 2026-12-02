@@ -5,7 +5,6 @@
 #include <string>
 #include <utility>
 
-// Red-Black Tree sesuai materi: node punya parent, isRed, key, left, right.
 // Semua anak NIL memakai satu node sentinel berwarna hitam.
 template <typename V>
 class RedBlackTree {

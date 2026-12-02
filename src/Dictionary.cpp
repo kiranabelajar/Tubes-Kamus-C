@@ -21,11 +21,6 @@ std::string trim(const std::string& s) {
 
 WordType parseType(const std::string& name) {
     if (name == "EASTER_EGG_KWITANG") return WordType::EasterEgg;
-    if (name == "FLIP_COIN") return WordType::FlipCoin;
-    if (name == "ROLL_DICE") return WordType::RollDice;
-    if (name == "SPINNER") return WordType::Spinner;
-    if (name == "STOPWATCH") return WordType::Stopwatch;
-    if (name == "CALCULATOR") return WordType::Calculator;
     return WordType::Normal;
 }
 

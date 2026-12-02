@@ -11,11 +11,6 @@ enum class Direction { EnToId, IdToEn };
 enum class WordType {
     Normal,
     EasterEgg,
-    FlipCoin,
-    RollDice,
-    Spinner,
-    Stopwatch,
-    Calculator
 };
 
 struct Entry {
