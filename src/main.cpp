@@ -5,14 +5,11 @@
 
 #include <cmath>
 #include <cstdio>
-#include <map>
-#include <memory>
 #include <string>
 #include <vector>
 
 #include "Dictionary.hpp"
 #include "EasterEgg.hpp"
-#include "Widgets.hpp"
 
 namespace {
 
@@ -38,10 +35,6 @@ public:
         loaded = dict.load(easteregg::findAsset("kamus.txt"));
         status = loaded < 0 ? "Gagal membuka assets/kamus.txt. Jalankan dari root folder project."
                             : "Berhasil memuat " + std::to_string(loaded) + " entri.";
-        for (WordType t : {WordType::FlipCoin, WordType::RollDice, WordType::Spinner,
-                           WordType::Stopwatch, WordType::Calculator}) {
-            widgets[t] = makeWidget(t);
-        }
         refreshList();
     }
 
@@ -57,7 +50,7 @@ public:
             drawSearchBar();
             drawWordList();
             drawResultCard();
-            drawWidgetPanel();
+            drawInfoPanel();
             EndDrawing();
         }
         CloseWindow();
@@ -69,8 +62,6 @@ private:
     int loaded = 0;
 
     std::vector<const Dictionary::Node*> words;
-    std::map<WordType, std::unique_ptr<Widget>> widgets;
-    Widget* activeWidget = nullptr;
 
     char searchInput[128] = "";
     std::string lastFilter;
@@ -99,7 +90,6 @@ private:
         }
 
         hasResult = true;
-        activeWidget = nullptr;
         const Dictionary::Node* node = dict.find(dir, query);
         if (!node) {
             found = false;
@@ -119,12 +109,6 @@ private:
         if (curType == WordType::EasterEgg) {
             status = easteregg::playKwitang() ? "EASTER EGG KWITANG! Video diputar."
                                               : "EASTER EGG KWITANG terpicu, tetapi assets/kwitang.mp4 tidak ditemukan.";
-        } else if (curType != WordType::Normal) {
-            activeWidget = widgets[curType].get();
-            if (activeWidget) {
-                activeWidget->onOpen();
-                status = std::string("Membuka: ") + activeWidget->title();
-            }
         }
     }
 
@@ -132,7 +116,6 @@ private:
         dir = (dir == Direction::EnToId) ? Direction::IdToEn : Direction::EnToId;
         scroll = {0, 0};
         hasResult = false;
-        activeWidget = nullptr;
         refreshList();
         status = std::string("Mode kamus diubah ke ") + dirLabel() + ".";
     }
@@ -140,7 +123,7 @@ private:
     void drawHeader() {
         DrawRectangle(0, 0, kWidth, 70, {24, 34, 56, 255});
         DrawText("KAMUS BILINGUAL C++ (RED-BLACK TREE)", 24, 14, 22, RAYWHITE);
-        DrawText("Pencarian dengan Red-Black Tree | Easter egg | Prosedur | Aplikasi tertanam",
+        DrawText("Pencarian dengan Red-Black Tree | BST In-Order | Easter egg",
                  24, 42, 13, {176, 196, 222, 255});
 
         const std::string label = std::string("Mode: ") + dirLabel();
@@ -157,7 +140,7 @@ private:
             if (wasEditing && IsKeyPressed(KEY_ENTER)) trigger = true;
         }
         if (searchInput[0] == '\0' && !editing) {
-            DrawText("Ketik kata (contoh: book, coin, dice, spinner, stopwatch, calculator)...",
+            DrawText("Ketik kata untuk dicari / difilter (contoh: apple, book, buku)...",
                      static_cast<int>(box.x) + 12, static_cast<int>(box.y) + 12, 15, GRAY);
         }
         if (lastFilter != searchInput) {
@@ -210,8 +193,8 @@ private:
 
             std::string text = std::to_string(i + 1) + ". " + node->key;
             Color color = kInk;
-            if (node->value.type != WordType::Normal) {
-                text += (node->value.type == WordType::EasterEgg) ? "  [EASTER EGG]" : "  [FITUR]";
+            if (node->value.type == WordType::EasterEgg) {
+                text += "  [EASTER EGG]";
                 color = {190, 24, 93, 255};
             }
             DrawText(text.c_str(), static_cast<int>(row.x) + 10, static_cast<int>(row.y) + 7, 15, color);
@@ -235,7 +218,7 @@ private:
         if (!hasResult) {
             DrawText("Selamat datang di Kamus Red-Black Tree!", 424, 196, 24, kInk);
             DrawText("Pilih kata di daftar kiri atau ketik di kolom pencarian.", 424, 232, 16, {71, 85, 105, 255});
-            DrawText("Coba: book/buku, coin/koin, dice/dadu, spinner, stopwatch, calculator/kalkulator", 424, 258, 15,
+            DrawText("Petunjuk: coba cari kata \"book\" (EN -> ID) atau \"buku\" (ID -> EN)!", 424, 258, 15,
                      {190, 24, 93, 255});
         } else if (found) {
             DrawText(curWord.c_str(), 424, 194, 34, kInk);
@@ -254,23 +237,15 @@ private:
         DrawText(status.c_str(), 424, 322, 13, {51, 65, 85, 255});
     }
 
-    void drawWidgetPanel() {
+    void drawInfoPanel() {
         const Rectangle panel{402, 358, 693, 358};
         DrawRectangleRounded(panel, 0.02f, 8, WHITE);
         DrawRectangleLinesEx(panel, 1.5f, kBorder);
 
-        if (!activeWidget) {
-            DrawText("Panel Fitur", 424, 376, 18, kInk);
-            DrawText("Cari kata pemicu untuk membuka prosedur atau aplikasi di sini.", 424, 410, 15, kMuted);
-            DrawText("Prosedur: coin (koin), dice (dadu), spinner (pemutar)", 424, 442, 15, kMuted);
-            DrawText("Aplikasi: stopwatch, calculator (kalkulator)", 424, 466, 15, kMuted);
-            DrawText("Easter egg: book (buku)", 424, 490, 15, kMuted);
-            return;
-        }
-
-        DrawText(activeWidget->title(), 424, 372, 18, kInk);
-        DrawLine(424, 400, 1070, 400, {226, 232, 240, 255});
-        activeWidget->draw({414, 408, 671, 300});
+        DrawText("Easter Egg", 424, 376, 18, kInk);
+        DrawText("Cari kata \"book\" (EN -> ID) atau \"buku\" (ID -> EN)", 424, 410, 15, kMuted);
+        DrawText("untuk memutar video Kwitang.", 424, 432, 15, kMuted);
+        DrawText("Kata yang bertanda [EASTER EGG] di daftar kiri juga memicunya.", 424, 464, 15, kMuted);
     }
 };
 

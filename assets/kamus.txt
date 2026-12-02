@@ -98,8 +98,3 @@ door|pintu|NORMAL
 window|jendela|NORMAL
 phone|telepon|NORMAL
 screen|layar|NORMAL
-coin|koin|FLIP_COIN
-dice|dadu|ROLL_DICE
-spinner|pemutar|SPINNER
-stopwatch|stopwatch|STOPWATCH
-calculator|kalkulator|CALCULATOR
