@@ -14,12 +14,11 @@ Tubes-Kamus-Cpp/
 │   ├── RedBlackTree.hpp   # Red-Black Tree (template, header-only)
 │   ├── Dictionary.hpp     # dua RBT: EN->ID dan ID->EN + loader dataset
 │   ├── EasterEgg.hpp      # pemutar video easter egg
-│   └── Widgets.hpp        # prosedur dan aplikasi tertanam
+│  
 ├── src/
 │   ├── main.cpp           # jendela dan antarmuka
 │   ├── Dictionary.cpp
 │   ├── EasterEgg.cpp
-│   └── Widgets.cpp
 ├── tests/
 │   └── test_rbt.cpp       # uji aturan RBT dan dictionary
 ├── Makefile
